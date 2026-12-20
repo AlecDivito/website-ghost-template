@@ -11,10 +11,13 @@ import heroTopics from './heroTopics'
 import initHeroLineField from './heroLineField'
 import initHeroStream from './heroStream'
 import initChat from './chat'
+import initClientPagination from './clientPagination'
 import * as _ from './transition'
 
 // Expose for view-transition re-highlight (transition.js)
 window.Prism = Prism
+// Expose for re-initialisation after a view-transition body swap (transition.js)
+window.initClientPagination = initClientPagination
 
 // Call the menu and infinite scroll functions
 menuOpen()
@@ -23,3 +26,4 @@ heroTopics()
 initHeroLineField()
 initHeroStream()
 initChat()
+initClientPagination()

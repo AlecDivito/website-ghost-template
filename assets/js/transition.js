@@ -182,8 +182,55 @@ function setupPageAfterNavigation() {
     // Setup all links for transition navigation
     setupAllLinks()
 
+    // Body was swapped — re-initialise client-side pagination for the new markup
+    if (typeof window.initClientPagination === 'function') {
+        window.initClientPagination()
+    }
+
     // Body was swapped — re-run syntax highlighting on the new markup
     setupPrism()
+}
+
+// Shared state for the single popstate handler below
+let detailFeatureImage = null
+let popstateHandlerRegistered = false
+
+function handlePopstate() {
+    if (window.location.href.includes('#/portal')) {
+        return
+    }
+
+    if (!document.startViewTransition) {
+        window.location.reload()
+        return
+    }
+
+    // Set transition name on the feature image before navigating back
+    const lastTransitionName = sessionStorage.getItem('lastTransitionName')
+    if (detailFeatureImage) {
+        detailFeatureImage.style.viewTransitionName = lastTransitionName || 'hero-image'
+    }
+
+    document.startViewTransition(async () => {
+        try {
+            // Get the page for the new URL
+            const response = await fetch(window.location.href)
+            const html = await response.text()
+
+            const parser = new DOMParser()
+            const newDocument = parser.parseFromString(html, 'text/html')
+
+            document.body.innerHTML = newDocument.body.innerHTML
+            document.title = newDocument.title
+
+            window.scrollTo(0, 0)
+
+            // Setup the new page after back navigation
+            setupPageAfterNavigation()
+        } catch (error) {
+            console.error('Back transition failed:', error)
+        }
+    })
 }
 
 // Setup the detail page
@@ -200,36 +247,8 @@ function setupDetailPage(featureImage) {
         featureImage.style.viewTransitionName = lastTransitionName
     }
 
-    // Handle browser back button
-    window.addEventListener('popstate', (e) => {
-        console.log()
-        if (window.location.href.includes('#/portal')) {
-            return
-        }
-        // Set transition name on feature image before navigating back
-        featureImage.style.viewTransitionName = lastTransitionName || 'hero-image'
-
-        document.startViewTransition(async () => {
-            try {
-                // Get the previous page
-                const response = await fetch(window.location.href)
-                const html = await response.text()
-
-                const parser = new DOMParser()
-                const newDocument = parser.parseFromString(html, 'text/html')
-
-                document.body.innerHTML = newDocument.body.innerHTML
-                document.title = newDocument.title
-
-                window.scrollTo(0, 0)
-
-                // Setup the new page after back navigation
-                setupPageAfterNavigation()
-            } catch (error) {
-                console.error('Back transition failed:', error)
-            }
-        })
-    })
+    // Store the image reference for the shared popstate handler (registered once)
+    detailFeatureImage = featureImage
 }
 
 // Setup the gallery page
@@ -248,30 +267,17 @@ function setupGalleryPage() {
         })
     }
 
-    // Handle browser back button
-    window.addEventListener('popstate', () => {
-        if (window.location.href.includes('#/portal')) {
-            return
-        }
-        document.startViewTransition(async () => {
-            try {
-                // Get the current URL after back button is pressed
-                const response = await fetch(window.location.href)
-                const html = await response.text()
+    // The popstate handler is registered once (see registerPopstateHandler)
+    // instead of on every navigation, so listeners don't accumulate.
+    registerPopstateHandler()
+}
 
-                const parser = new DOMParser()
-                const newDocument = parser.parseFromString(html, 'text/html')
-
-                document.body.innerHTML = newDocument.body.innerHTML
-                document.title = newDocument.title
-
-                // Setup the new page after back navigation
-                setupPageAfterNavigation()
-            } catch (error) {
-                console.error('Back transition failed:', error)
-            }
-        })
-    })
+function registerPopstateHandler() {
+    if (popstateHandlerRegistered) {
+        return
+    }
+    popstateHandlerRegistered = true
+    window.addEventListener('popstate', handlePopstate)
 }
 
 // Setup click handlers on all links
@@ -293,19 +299,36 @@ function setupAllLinks() {
     document
         .querySelectorAll('a:not([href^="http"]):not([href^="#"]):not([role="button"])')
         .forEach((link) => {
-            if (!link.closest('article.widget')) {
-                // Avoid double-binding articles
-                link.addEventListener('click', (e) => {
-                    e.preventDefault()
-                    const featureImage = document.querySelector('.gh-feature-image img')
-                    if (featureImage) {
-                        navigateWithTransition(link.href, featureImage)
-                    } else {
-                        navigateWithTransition(link.href)
-                    }
-                })
+            // Skip links without a real destination (e.g. pagination links
+            // rendered before their href is known) and client-side pagination
+            // links, which handle their own clicks.
+            if (!link.getAttribute('href')) {
+                return
             }
+            if (link.closest('[data-pagination]') || link.closest('article.widget')) {
+                // Avoid double-binding articles and pagination controls
+                return
+            }
+            link.addEventListener('click', (e) => {
+                e.preventDefault()
+                const featureImage = document.querySelector('.gh-feature-image img')
+                if (featureImage) {
+                    navigateWithTransition(link.href, featureImage)
+                } else {
+                    navigateWithTransition(link.href)
+                }
+            })
         })
+
+    // The menu toggle is bound once per page load in menuOpen.js; rebind it
+    // after a body swap so the mobile menu keeps working (null-safe).
+    const burgerButton = document.querySelector('.gh-burger')
+    if (burgerButton && !burgerButton.dataset.burgerBound) {
+        burgerButton.dataset.burgerBound = 'true'
+        burgerButton.addEventListener('click', function () {
+            document.body.classList.toggle('gh-head-open')
+        })
+    }
 }
 
 function setupPrism() {
@@ -327,5 +350,6 @@ function setupPrism() {
 
 // Initialize when the page loads
 document.addEventListener('DOMContentLoaded', () => {
+    registerPopstateHandler()
     setupPageAfterNavigation()
 })

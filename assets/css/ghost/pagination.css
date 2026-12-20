@@ -20,3 +20,36 @@
   margin: 0 2rem;
   color: var(--text-color-section-title);
 }
+
+/* Client-side pagination (custom pages without paginated routes) */
+.gh-pagination .pagination.gh-pagination--client {
+  align-items: center;
+  gap: 1rem;
+}
+
+.gh-pagination .pagination.gh-pagination--client .page-number {
+  margin: 0;
+  padding: 0.4rem 0.8rem;
+  text-decoration: none;
+}
+
+.gh-pagination .pagination.gh-pagination--client .page-number.is-current {
+  color: var(--text-color-section-title);
+  border-bottom: 2px solid currentcolor;
+}
+
+.gh-pagination .pagination.gh-pagination--client .page-number--gap {
+  color: var(--text-color-section-title);
+  opacity: 0.6;
+}
+
+.gh-pagination .pagination.gh-pagination--client .is-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Posts hidden by client-side pagination must stay hidden in grid layouts */
+.gh-postfeed--client > [hidden],
+.project-feed > [hidden] {
+  display: none;
+}

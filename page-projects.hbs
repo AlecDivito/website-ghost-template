@@ -6,12 +6,17 @@
     {{/post}}
 
     <section style="margin-top: 3rem" class="gh-projectfeed">
-        <div class="project-feed">
-            {{#get "posts" filter="tag:{{@custom.projects_tag}}" include="tags"}}
+        {{!-- Render all projects (the default get limit of 15 would silently
+              truncate) and paginate client-side, same as the blog page. --}}
+        {{#get "posts" filter="tag:{{@custom.projects_tag}}" include="tags" limit="all" as |posts pageInfo|}}
+            <div class="project-feed gh-postfeed--client" data-pagination-feed>
                 {{#foreach posts}}
-                    {{> "float-card" page=../pagination.page }}
+                    {{> "float-card" }}
                 {{/foreach}}
-            {{/get}}
-        </div>
+            </div>
+            <div class="gh-pagination">
+                {{> "pagination-client" pageInfo=pageInfo perPage=8 }}
+            </div>
+        {{/get}}
     </section>
 </div>
