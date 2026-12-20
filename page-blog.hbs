@@ -7,14 +7,18 @@
     {{/page}}
 
     <section class="home-section gh-container">
-        {{#get "posts" include="authors,tags" order="published_at DESC"}}
-            <div class="grid gh-postfeed">
+        {{!-- Custom pages have no paginated routes (/blog/page/2/ 404s), so the
+              {{pagination}} helper renders dead links here. Instead render all
+              posts and paginate them client-side (see partials/pagination-client.hbs
+              and assets/js/clientPagination.js). Without JS, all posts stay visible. --}}
+        {{#get "posts" include="authors,tags" order="published_at DESC" limit="all" as |posts pageInfo|}}
+            <div class="grid gh-postfeed gh-postfeed--client" data-pagination-feed>
                 {{#foreach posts}}
-                    {{> "card" page=../pagination.page }}
+                    {{> "card" }}
                 {{/foreach}}
             </div>
             <div class="gh-pagination">
-                {{pagination}}
+                {{> "pagination-client" pageInfo=pageInfo perPage=12 }}
             </div>
         {{/get}}
     </section>

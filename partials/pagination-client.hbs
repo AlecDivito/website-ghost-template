@@ -1,0 +1,39 @@
+{{!--
+Client-side pagination for custom pages (e.g. the blog and projects pages).
+
+Custom pages don't have paginated routes (/blog/page/2/ returns 404), so the
+{{pagination}} helper can't build working links there: page_url requires
+data.pagination on the route, which page routes don't have, and the
+{{#get}} block param only exposes {page, limit, pages, total}.
+
+Instead this partial renders all posts (limit="all") inside the container
+marked with data-pagination, and assets/js/pagination.js paginates the
+already-rendered cards client-side:
+- reads the ?page=N query param on load and shows the matching slice
+- rewrites page links as ?page=N with pushState (no reload)
+- handles browser back/forward
+
+Without JavaScript every post stays visible, so the content is never lost.
+
+Usage inside {{#get "posts" ... as |posts pageInfo|}} blocks:
+    {{#get "posts" limit="all" as |posts pageInfo|}}
+        {{#foreach posts}} ... {{/foreach}}
+        <div class="gh-pagination">{{> "pagination-client" pageInfo=pageInfo perPage=12}}</div>
+    {{/get}}
+--}}
+
+{{!--
+The server reports pages relative to the {{#get}} limit (limit="all" => pages=1),
+so the JS module derives the page count from data-total and data-per-page
+instead of trusting data-pages. The initial markup keeps every post visible
+until clientPagination.js applies the first slice.
+--}}
+{{#if pageInfo}}
+<nav class="pagination gh-pagination--client"
+     data-pagination
+     data-total="{{pageInfo.total}}"
+     data-per-page="{{#if perPage}}{{perPage}}{{else}}12{{/if}}"
+     aria-label="{{t "Pagination"}}">
+    <span class="page-number">{{pageInfo.total}} posts</span>
+</nav>
+{{/if}}
